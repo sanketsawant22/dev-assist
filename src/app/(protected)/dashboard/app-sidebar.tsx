@@ -13,6 +13,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
+import useProject from "@/hooks/use-project";
 import { cn } from "@/lib/utils";
 import { Bot, CreditCard, LayoutDashboard, Plus, Presentation } from "lucide-react";
 import Image from "next/image";
@@ -43,25 +44,10 @@ const items = [
   },
 ];
 
-const projects = [
-  {
-    name: "project 1",
-  },
-  {
-    name: "project 2",
-  },
-  {
-    name: "project 3",
-  },
-  {
-    name: "project 4",
-  },
-];
-
 const AppSidebar = () => {
   const pathname = usePathname();
-
   const { open } = useSidebar();
+  const { projects, projectId, setProjectId } = useProject();
 
   return (
     <Sidebar collapsible="icon" variant="floating">
@@ -102,17 +88,20 @@ const AppSidebar = () => {
           <SidebarGroupLabel>Your Projects</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {projects.map((project) => {
+              {projects?.map((project) => {
                 return (
-                  <SidebarMenuItem key={project.name}>
+                  <SidebarMenuItem key={project.id}>
                     <SidebarMenuButton asChild>
-                      <div>
+                      <div
+                        onClick={() => {
+                          setProjectId(project.id);
+                        }}
+                      >
                         <div
                           className={cn(
                             "text-primary flex size-8 items-center justify-center rounded-sm border bg-white text-sm",
                             {
-                              "bg-primary text-white": true,
-                              // 'bg-primary text-white' : project.id === project.id
+                              "bg-primary text-white": project.id === projectId,
                             }
                           )}
                         >

@@ -16,6 +16,8 @@ model User {
    credits          Int             @default(150)
    createdAt        DateTime        @default(now())
    updatedAt        DateTime        @updatedAt
+
+   userToProject  UserToProject[]
 }
 
 model Project {
@@ -25,4 +27,20 @@ model Project {
     createdAt       DateTime        @default(now())
     updatedAt       DateTime        @updatedAt
     deletedAt       DateTime?
+
+    userToProject  UserToProject[]
+}
+
+model UserToProject {
+  id             String           @id @default(cuid())
+  userId         String
+  projectId      String
+
+  user           User             @relation(fields: [userId], references: [id])
+  project        Project          @relation(fields: [projectId], references: [id])
+
+  @@unique([userId, projectId])
+
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
 }
