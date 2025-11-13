@@ -64,9 +64,6 @@ const CreatePage = () => {
           <Input {...register("githubToken")} placeholder="Github Token (Optional)" />
 
           <div className="h-4"></div>
-          {/* <Button type="submit" disabled={createProject.isPending}>
-            Create Project
-          </Button> */}
 
           <Button type="submit" disabled={createProject.isPending}>
             {createProject.isPending ? "Creating..." : "Create Project"}
