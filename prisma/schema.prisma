@@ -17,7 +17,7 @@ model User {
    createdAt        DateTime        @default(now())
    updatedAt        DateTime        @updatedAt
 
-   userToProject  UserToProject[]
+   userToProjects  UserToProject[]
 }
 
 model Project {
@@ -28,7 +28,8 @@ model Project {
     updatedAt       DateTime        @updatedAt
     deletedAt       DateTime?
 
-    userToProject  UserToProject[]
+    userToProjects  UserToProject[]
+    commits        Commit[]
 }
 
 model UserToProject {
@@ -43,4 +44,18 @@ model UserToProject {
 
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
+}
+
+model Commit {
+    id             String           @id @default(cuid())
+    projectId       String
+    project        Project          @relation(fields: [projectId], references: [id])
+
+    commitMessage   String
+    commitHash      String
+    commitAuthorName    String
+    commitAuthorAvatar  String
+    commitDate          DateTime
+    // ai summary
+    summary         String
 }

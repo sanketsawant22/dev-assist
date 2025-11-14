@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
+import { pollCommits } from "@/lib/github";
 
 export const projectRouter = createTRPCRouter({
   createProject: protectedProcedure
@@ -15,7 +16,7 @@ export const projectRouter = createTRPCRouter({
         data: {
           githubUrl: input.githubUrl,
           name: input.name,
-          userToProject: {
+          userToProjects: {
             create: {
               userId: ctx.user.userId!,
             },
@@ -23,13 +24,14 @@ export const projectRouter = createTRPCRouter({
         },
       });
 
+      await pollCommits(project.id);
       return project;
     }),
 
   getProjects: protectedProcedure.query(async ({ ctx }: { ctx: any }) => {
     return await ctx.db.project.findMany({
       where: {
-        userToProject: {
+        userToProjects: {
           some: {
             userId: ctx.user.userId!,
           },
@@ -39,4 +41,20 @@ export const projectRouter = createTRPCRouter({
       orderBy: { createdAt: "desc" },
     });
   }),
+
+  getCommit: protectedProcedure
+    .input(
+      z.object({
+        projectId: z.string(),
+      })
+    )
+    .query(async ({ ctx, input }: { ctx: any; input: any }) => {
+      pollCommits(input.projectId).then().catch(console.error);
+      return await ctx.db.commit.findMany({
+        where: {
+          projectId: input.projectId,
+        },
+        orderBy: { commitDate: "desc" },
+      });
+    }),
 });
