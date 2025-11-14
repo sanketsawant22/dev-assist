@@ -57,5 +57,5 @@ model Commit {
     commitAuthorAvatar  String
     commitDate          DateTime
     // ai summary
-    summary         String
+    summary         String?
 }

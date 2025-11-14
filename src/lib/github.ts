@@ -1,8 +1,7 @@
 import { db } from "@/server/db";
-import console from "console";
+import console, { log } from "console";
 import { Octokit } from "octokit";
-import axios from "axios";
-import
+import { aiSummariesCommit } from "./gemini";
 
 const octokit = new Octokit({
   auth: process.env.GITHUB_TOKEN,
@@ -31,20 +30,25 @@ const parseGitHubUrl = (url: string) => {
   return { owner, repo };
 };
 
-export const getCommitHashes = async (githubUrl: string): Promise<Response[]> => {
+export const getCommitHashes = async (
+  githubUrl: string,
+  limit: number = 15
+): Promise<Response[]> => {
   const { owner, repo } = parseGitHubUrl(githubUrl);
 
   const { data } = await octokit.rest.repos.listCommits({
     owner,
     repo,
+    per_page: limit,
   });
 
   const sortedCommits = data.sort(
     (a: any, b: any) =>
-      new Date(b.commit.author.date).getTime() - new Date(a.commit.author.date).getTime()
+      new Date(b.commit.author.date).getTime() -
+      new Date(a.commit.author.date).getTime()
   );
 
-  return sortedCommits.slice(0, 10).map((commit: any) => ({
+  return sortedCommits.map((commit: any) => ({
     commitHash: commit.sha,
     commitMessage: commit.commit?.message ?? "",
     commitAuthorName: commit.commit?.author?.name ?? "",
@@ -53,57 +57,143 @@ export const getCommitHashes = async (githubUrl: string): Promise<Response[]> =>
   }));
 };
 
-// getCommitHashes("https://github.com/docker/genai-stack").then(console.log);
+// Function to get ALL commits from a repository
+export const getAllCommits = async (githubUrl: string): Promise<Response[]> => {
+  const { owner, repo } = parseGitHubUrl(githubUrl);
+  const allCommits: Response[] = [];
+  let page = 1;
+  const perPage = 100;
 
-export const pollCommits = async (projectId: string) => {
+  console.log(`Fetching all commits from ${owner}/${repo}...`);
+
+  while (true) {
+    const { data } = await octokit.rest.repos.listCommits({
+      owner,
+      repo,
+      per_page: perPage,
+      page,
+    });
+
+    if (data.length === 0) break;
+
+    const commits = data.map((commit: any) => ({
+      commitHash: commit.sha,
+      commitMessage: commit.commit?.message ?? "",
+      commitAuthorName: commit.commit?.author?.name ?? "",
+      commitAuthorAvatar: commit.author?.avatar_url ?? "",
+      commitDate: commit.commit?.author?.date ?? "",
+    }));
+
+    allCommits.push(...commits);
+    console.log(`Fetched page ${page}, total commits: ${allCommits.length}`);
+
+    // If we got fewer commits than requested, we've reached the end
+    if (data.length < perPage) break;
+
+    page++;
+  }
+
+  // Sort by date (newest first)
+  return allCommits.sort(
+    (a, b) => new Date(b.commitDate).getTime() - new Date(a.commitDate).getTime()
+  );
+};
+
+export const pollCommits = async (projectId: string, fetchAll: boolean = false) => {
   const { project, githubUrl } = await fetchProjectGithhubUrl(projectId);
+  const { owner, repo } = parseGitHubUrl(githubUrl);
 
-  const commitHashes = await getCommitHashes(githubUrl);
+  console.log(`Polling commits for project ${projectId} (fetchAll: ${fetchAll})`);
+
+  // Fetch commits based on the fetchAll flag
+  const commitHashes = fetchAll
+    ? await getAllCommits(githubUrl)
+    : await getCommitHashes(githubUrl, 50);
+
+  console.log(`Found ${commitHashes.length} total commits`);
+
   const unprocessedCommits = await filterUnprocessedCommits(projectId, commitHashes);
+
+  console.log(`Processing ${unprocessedCommits.length} unprocessed commits`);
+
+  if (unprocessedCommits.length === 0) {
+    console.log("No new commits to process");
+    return [];
+  }
 
   const summariseResponse = await Promise.allSettled(
     unprocessedCommits.map((commit) => {
-      return summariesCommit(githubUrl, commit.commitHash);
+      return summariesCommit(owner, repo, commit.commitHash);
     })
   );
 
-  const summarise = summariseResponse.map((response) => {
+  const summaries = summariseResponse.map((response, index) => {
     if (response.status === "fulfilled") {
-      return response.value as string;
+      return response.value;
+    } else {
+      console.error(
+        `Error summarizing commit ${unprocessedCommits[index]?.commitHash}:`,
+        response.reason
+      );
+      return null;
     }
-
-    return "";
   });
+
+  console.log(`Generated ${summaries.filter((s) => s !== null).length} summaries`);
+
+  // Filter out commits with null summaries
+  const validCommits = unprocessedCommits
+    .map((commit, index) => ({
+      ...commit,
+      summary: summaries[index],
+    }))
+    .filter((commit) => commit.summary !== null);
+
+  if (validCommits.length === 0) {
+    console.log("No valid commits to insert (all summaries failed)");
+    return [];
+  }
+
+  console.log(`Inserting ${validCommits.length} commits into database`);
 
   const commits = await db.commit.createMany({
-    data: summarise.map((summary, index) => {
-      console.log("processing commits", index);
-
-      return {
-        projectId: projectId,
-        commitHash: unprocessedCommits[index]!.commitHash,
-        commitMessage: unprocessedCommits[index]!.commitMessage,
-        commitAuthorName: unprocessedCommits[index]!.commitAuthorName,
-        commitAuthorAvatar: unprocessedCommits[index]!.commitAuthorAvatar,
-        commitDate: unprocessedCommits[index]!.commitDate,
-        summary,
-      };
-    }),
+    data: validCommits.map((commit) => ({
+      projectId: projectId,
+      commitHash: commit.commitHash,
+      commitMessage: commit.commitMessage,
+      commitAuthorName: commit.commitAuthorName,
+      commitAuthorAvatar: commit.commitAuthorAvatar,
+      commitDate: commit.commitDate,
+      summary: commit.summary!,
+    })),
   });
-  return commits;
+
+  console.log(`Successfully created ${validCommits.length} commits`);
+  return validCommits;
 };
 
-async function summariesCommit(githubUrl: string, commitHash: string) {
-  // get the diff, than pass the diff to ai
+async function summariesCommit(owner: string, repo: string, commitHash: string) {
+  try {
+    console.log(`Fetching diff for commit ${commitHash.substring(0, 7)}...`);
+    
+    // Use GitHub API to get commit diff
+    const { data } = await octokit.rest.repos.getCommit({
+      owner,
+      repo,
+      ref: commitHash,
+      mediaType: {
+        format: "diff",
+      },
+    });
 
-  const { data } = await axios.get(`${githubUrl}/commit/${commitHash}.diff`, {
-    headers: {
-      Accept: "application/vnd.github.v3.diff",
-    },
-  });
-
-  // call ai to summarise the commit diff
-  return (await aiSummariesCommit(data)) || "";
+    console.log(`Generating AI summary for commit ${commitHash.substring(0, 7)}...`);
+    const summaryResp = await aiSummariesCommit(data as string);
+    console.log(`✓ Summary generated for ${commitHash.substring(0, 7)}`);
+    return summaryResp;
+  } catch (error) {
+    console.error(`Failed to process commit ${commitHash}:`, error);
+    throw error;
+  }
 }
 
 async function fetchProjectGithhubUrl(projectId: string) {
@@ -114,10 +204,17 @@ async function fetchProjectGithhubUrl(projectId: string) {
     },
   });
 
-  return { project, githubUrl: project?.githubUrl };
+  if (!project?.githubUrl) {
+    throw new Error("Project has no github url");
+  }
+
+  return { project, githubUrl: project.githubUrl };
 }
 
-async function filterUnprocessedCommits(projectId: string, commitHashes: Response[]) {
+async function filterUnprocessedCommits(
+  projectId: string,
+  commitHashes: Response[]
+) {
   const processedCommits = await db.commit.findMany({
     where: { projectId },
   });
@@ -125,11 +222,9 @@ async function filterUnprocessedCommits(projectId: string, commitHashes: Respons
   const unprocessedCommits = commitHashes.filter(
     (commit) =>
       !processedCommits.some(
-        (processedCommits) => processedCommits.commitHash === commit.commitHash
+        (processedCommit) => processedCommit.commitHash === commit.commitHash
       )
   );
 
   return unprocessedCommits;
 }
-
-// pollCommits("cmhx0r3p20000uvi8b1efb6sb").then(console.log);
