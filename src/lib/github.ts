@@ -44,8 +44,7 @@ export const getCommitHashes = async (
 
   const sortedCommits = data.sort(
     (a: any, b: any) =>
-      new Date(b.commit.author.date).getTime() -
-      new Date(a.commit.author.date).getTime()
+      new Date(b.commit.author.date).getTime() - new Date(a.commit.author.date).getTime()
   );
 
   return sortedCommits.map((commit: any) => ({
@@ -175,7 +174,7 @@ export const pollCommits = async (projectId: string, fetchAll: boolean = false) 
 async function summariesCommit(owner: string, repo: string, commitHash: string) {
   try {
     console.log(`Fetching diff for commit ${commitHash.substring(0, 7)}...`);
-    
+
     // Use GitHub API to get commit diff
     const { data } = await octokit.rest.repos.getCommit({
       owner,
@@ -211,19 +210,14 @@ async function fetchProjectGithhubUrl(projectId: string) {
   return { project, githubUrl: project.githubUrl };
 }
 
-async function filterUnprocessedCommits(
-  projectId: string,
-  commitHashes: Response[]
-) {
+async function filterUnprocessedCommits(projectId: string, commitHashes: Response[]) {
   const processedCommits = await db.commit.findMany({
     where: { projectId },
   });
 
   const unprocessedCommits = commitHashes.filter(
     (commit) =>
-      !processedCommits.some(
-        (processedCommit) => processedCommit.commitHash === commit.commitHash
-      )
+      !processedCommits.some((processedCommit) => processedCommit.commitHash === commit.commitHash)
   );
 
   return unprocessedCommits;

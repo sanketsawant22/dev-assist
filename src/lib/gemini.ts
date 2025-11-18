@@ -5,12 +5,12 @@ const genAI = new GoogleGenerativeAI(GEMINI_API_KEY);
 
 const model = genAI.getGenerativeModel({
   model: "gemini-2.5-flash",
-   generationConfig: { temperature: 0.2 },
+  generationConfig: { temperature: 0.2 },
 });
 
-export const aiSummariesCommit = async(diff: string) =>{
-    const response = await model.generateContent([
-        `You are an expert programmer, and you are trying to summarize a git diff.
+export const aiSummariesCommit = async (diff: string) => {
+  const response = await model.generateContent([
+    `You are an expert programmer, and you are trying to summarize a git diff.
 Reminders about the git diff format:
 For every file, there are a fow metadata lines, like (for example):
 \`\`\`
@@ -39,9 +39,8 @@ The last comment does not include the file names,
 because there were more than two relevant files in the hypothetical commit.
 Do not include parts of the example in your summary.
 It is given only as an example of appropriate comments`,
-`Please summarise the following diff file: \n\n${diff}`
-    ])
+    `Please summarise the following diff file: \n\n${diff}`,
+  ]);
 
-    return response.response.text()
-}
-
+  return response.response.text();
+};

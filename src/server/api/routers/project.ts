@@ -52,7 +52,7 @@ export const projectRouter = createTRPCRouter({
     )
     .query(async ({ ctx, input }) => {
       const { projectId, limit, cursor } = input;
-      
+
       // Verify project belongs to user
       const project = await ctx.db.project.findFirst({
         where: {
@@ -73,11 +73,13 @@ export const projectRouter = createTRPCRouter({
       const commits = await ctx.db.commit.findMany({
         where: {
           projectId,
-          ...(cursor ? {
-            commitDate: {
-              lt: new Date(parseInt(cursor)),
-            },
-          } : {}),
+          ...(cursor
+            ? {
+                commitDate: {
+                  lt: new Date(parseInt(cursor)),
+                },
+              }
+            : {}),
         },
         take: limit + 1, // Get one extra to check if there are more
         orderBy: { commitDate: "desc" },
