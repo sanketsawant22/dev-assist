@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 import { pollCommits } from "@/lib/github";
+import { indexGithubRepo } from "@/lib/github-loader";
 
 export const projectRouter = createTRPCRouter({
   createProject: protectedProcedure
@@ -24,7 +25,31 @@ export const projectRouter = createTRPCRouter({
         },
       });
 
-      await pollCommits(project.id);
+      console.log(`[Project ${project.id}] Created successfully`);
+
+      // WAIT for commits to be indexed
+      console.log(`[Project ${project.id}] Step 1/2: Polling commits...`);
+      try {
+        await pollCommits(project.id);
+        console.log(`[Project ${project.id}] Step 1/2: Commit polling complete ✓`);
+      } catch (error) {
+        console.error(`[Project ${project.id}] Error polling commits:`, error);
+      }
+
+      (async () => {
+        try {
+          console.log(
+            `[Project ${project.id}] Step 2/2: Indexing repository files (background)...`
+          );
+          await indexGithubRepo(project.id, input.githubUrl, input.githubToken);
+          console.log(`[Project ${project.id}] Step 2/2: Repository indexing complete ✓`);
+          console.log(`[Project ${project.id}] All indexing complete! 🎉`);
+        } catch (error) {
+          console.error(`[Project ${project.id}] Error during file indexing:`, error);
+        }
+      })();
+
+      // Return project after commits are ready
       return project;
     }),
 
@@ -97,7 +122,7 @@ export const projectRouter = createTRPCRouter({
       };
     }),
 
-  // New mutation to manually sync commits
+  // Manual sync commits - useful for getting new commits or retrying failed indexing
   syncCommits: protectedProcedure
     .input(
       z.object({
@@ -123,8 +148,12 @@ export const projectRouter = createTRPCRouter({
           throw new Error("Project not found or unauthorized");
         }
 
+        console.log(`[Project ${input.projectId}] Manual commit sync initiated`);
+
         // Sync all commits (pass true to fetch all commits from repo)
         const commits = await pollCommits(input.projectId, true);
+
+        console.log(`[Project ${input.projectId}] Manual commit sync complete`);
 
         return {
           success: true,
@@ -132,8 +161,29 @@ export const projectRouter = createTRPCRouter({
           message: `Successfully synced ${Array.isArray(commits) ? commits.length : 0} commits`,
         };
       } catch (error) {
-        console.error("Error syncing commits:", error);
+        console.error(`[Project ${input.projectId}] Error syncing commits:`, error);
         throw new Error(error instanceof Error ? error.message : "Failed to sync commits");
       }
+    }),
+
+  saveAnswer: protectedProcedure
+    .input(
+      z.object({
+        projectId: z.string(),
+        question: z.string(),
+        fileReference: z.any(),
+        answer: z.string(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      return await ctx.db.question.create({
+        data: {
+          projectId: input.projectId,
+          question: input.question,
+          fileReference: input.fileReference,
+          answer: input.answer,
+          userId: ctx.user.userId!,
+        },
+      });
     }),
 });

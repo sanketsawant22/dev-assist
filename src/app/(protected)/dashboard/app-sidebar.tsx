@@ -88,7 +88,7 @@ const AppSidebar = () => {
           <SidebarGroupLabel>Your Projects</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {projects?.map((project) => {
+              {projects?.map((project: any) => {
                 return (
                   <SidebarMenuItem key={project.id}>
                     <SidebarMenuButton asChild>

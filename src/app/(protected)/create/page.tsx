@@ -3,8 +3,10 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import useRefetch from "@/hooks/use-refetch";
+import useProject from "@/hooks/use-project";
 import { api } from "@/trpc/react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import React from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -19,6 +21,8 @@ const CreatePage = () => {
   const { register, handleSubmit, reset } = useForm<FormInput>();
   const createProject = api.project.createProject.useMutation();
   const refetch = useRefetch();
+  const { setProjectId } = useProject();
+  const router = useRouter();
 
   function onSubmit(data: FormInput) {
     createProject.mutate(
@@ -28,10 +32,13 @@ const CreatePage = () => {
         githubToken: data.githubToken,
       },
       {
-        onSuccess: () => {
+        onSuccess: (project) => {
           toast.success("Project created successfully");
           refetch();
           reset();
+          // Set the newly created project as selected and redirect to dashboard
+          setProjectId(project.id);
+          router.push("/dashboard");
         },
         onError: () => {
           toast.error("Failed to create project");
