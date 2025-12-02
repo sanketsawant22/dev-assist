@@ -1,18 +1,65 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import useProject from "@/hooks/use-project";
-import { ExternalLink, Github, Upload, MessageSquare } from "lucide-react";
+import { ExternalLink, Github} from "lucide-react";
 import Link from "next/link";
 import CommitLog from "./commit-log";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar } from "@/components/ui/avatar";
 import AskQuestionCard from "./ask-question-card";
+import { api } from "@/trpc/react";
+import { toast } from "sonner";
+import { useSearchParams } from "next/navigation";
 
 const DashboardPage = () => {
   const { project } = useProject();
+  const searchParams = useSearchParams();
+  const projectId = searchParams.get("projectId");
+  const hasShownIndexingToast = useRef(false);
+  const hasShownCompleteToast = useRef(false);
+
+  // Reset toast flags when project changes
+  useEffect(() => {
+    hasShownIndexingToast.current = false;
+    hasShownCompleteToast.current = false;
+  }, [project?.id]);
+
+  // Poll indexing status if this is a newly created project
+  const { data: indexingStatus } = api.project.getIndexingStatus.useQuery(
+    { projectId: project?.id ?? "" },
+    {
+      enabled: !!project?.id && !!projectId,
+      refetchInterval: (query) => {
+        const data = query.state.data;
+        return data?.isIndexing ? 2000 : false;
+      },
+    }
+  );
+
+  useEffect(() => {
+    if (!project?.id || !projectId || !indexingStatus) return;
+
+    
+    if (indexingStatus.isIndexing && !hasShownIndexingToast.current) {
+      hasShownIndexingToast.current = true;
+      toast.info("Please wait, our AI is processing your repository...", {
+        duration: 5000,
+      });
+    }
+
+    if (
+      !indexingStatus.isIndexing &&
+      indexingStatus.embeddingCount > 0 &&
+      hasShownIndexingToast.current &&
+      !hasShownCompleteToast.current
+    ) {
+      hasShownCompleteToast.current = true;
+      toast.success("Repository processing completed! You can now ask questions about your codebase.", {
+        duration: 5000,
+      });
+    }
+  }, [indexingStatus, project?.id, projectId]);
 
   return (
     <div className="space-y-6">
@@ -34,12 +81,6 @@ const DashboardPage = () => {
 
         {/* Action buttons */}
         <div className="flex items-center gap-4">
-          {/* Team Member Avatar */}
-          <Avatar className="h-8 w-8">
-            {/* <AvatarImage src="/placeholder-avatar.jpg" alt="Team member" /> */}
-            {/* <AvatarFallback className="bg-orange-500 text-white text-sm">EC</AvatarFallback> */}
-          </Avatar>
-
           {/* Invite Button */}
           <Button variant="outline" className="text-sm">
             Invite a team member!
@@ -57,51 +98,6 @@ const DashboardPage = () => {
           <AskQuestionCard />
         </div>
       </div>
-
-      {/* Cards Section */}
-      {/* <div className="grid grid-cols-1 gap-6 lg:grid-cols-2"> */}
-      {/* Ask a Question Card */}
-      {/* <Card className="p-6">
-          <CardContent className="space-y-4 p-0">
-            <div>
-              <h3 className="mb-1 text-lg font-semibold">Ask a question</h3>
-              <p className="text-muted-foreground text-sm">
-                CodexMind has knowledge of the codebase
-              </p>
-            </div>
-
-            <div className="space-y-3">
-              <Input placeholder="Where in the code am I loading in the PDF" className="w-full" />
-              <Button className="bg-primary hover:bg-primary/90 text-white">
-                <MessageSquare className="mr-2 h-4 w-4" />
-                Ask !
-              </Button>
-            </div>
-          </CardContent>
-        </Card> */}
-
-      {/* Create Meeting Card */}
-      {/* <Card className="p-6">
-          <CardContent className="space-y-4 p-0">
-            <div className="space-y-2 text-center">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-lg bg-gray-100">
-                <MessageSquare className="h-6 w-6 text-gray-600" />
-              </div>
-              <h3 className="text-lg font-semibold">Create a new meeting</h3>
-              <p className="text-muted-foreground text-sm">
-                Analyse your meeting with CodexMind.
-                <br />
-                Powered by AI.
-              </p>
-            </div>
-
-            <Button className="bg-primary hover:bg-primary/90 w-full text-white">
-              <Upload className="mr-2 h-4 w-4" />
-              Upload Meeting
-            </Button>
-          </CardContent>
-        </Card> */}
-      {/* </div> */}
 
       {/* Commit Log Section */}
       <div className="space-y-4">

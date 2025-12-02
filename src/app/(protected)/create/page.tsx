@@ -36,9 +36,9 @@ const CreatePage = () => {
           toast.success("Project created successfully");
           refetch();
           reset();
-          // Set the newly created project as selected and redirect to dashboard
+          // Set the newly created project as selected and redirect to dashboard with projectId
           setProjectId(project.id);
-          router.push("/dashboard");
+          router.push(`/dashboard?projectId=${project.id}`);
         },
         onError: () => {
           toast.error("Failed to create project");

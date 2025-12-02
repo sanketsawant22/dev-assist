@@ -48,8 +48,6 @@ export const projectRouter = createTRPCRouter({
           console.error(`[Project ${project.id}] Error during file indexing:`, error);
         }
       })();
-
-      // Return project after commits are ready
       return project;
     }),
 
@@ -185,5 +183,56 @@ export const projectRouter = createTRPCRouter({
           userId: ctx.user.userId!,
         },
       });
+    }),
+
+  getIndexingStatus: protectedProcedure
+    .input(
+      z.object({
+        projectId: z.string(),
+      })
+    )
+    .query(async ({ ctx, input }) => {
+      // Verify project belongs to user
+      const project = await ctx.db.project.findFirst({
+        where: {
+          id: input.projectId,
+          userToProjects: {
+            some: {
+              userId: ctx.user.userId!,
+            },
+          },
+          deletedAt: null,
+        },
+      });
+
+      if (!project) {
+        throw new Error("Project not found or unauthorized");
+      }
+
+      // Check if commits exist (Step 1 complete)
+      const commitCount = await ctx.db.commit.count({
+        where: {
+          projectId: input.projectId,
+        },
+      });
+
+      // Check if indexing has started (has any SourceCodeEmbedding records)
+      const embeddingCount = await ctx.db.sourceCodeEmbedding.count({
+        where: {
+          projectId: input.projectId,
+        },
+      });
+
+      // Indexing is in progress if:
+      // - Commits exist (Step 1 done)
+      // - But no embeddings yet (Step 2 not started or in progress)
+      // OR embeddings exist but we're still processing (we can't detect this easily, so we assume complete if embeddings > 0)
+      const isIndexing = commitCount > 0 && embeddingCount === 0;
+
+      return {
+        isIndexing,
+        embeddingCount,
+        commitCount,
+      };
     }),
 });

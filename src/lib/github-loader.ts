@@ -50,7 +50,7 @@ export const generateEmbeddings = async(docs: Document[]) => {
         return {
             summary,
             embedding,
-            sourceCode: JSON.parse(JSON.stringify(doc.metadata.source)),
+            sourceCode: doc.pageContent,
             fileName: doc.metadata.source
         }
     }));
