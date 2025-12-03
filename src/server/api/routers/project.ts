@@ -235,4 +235,25 @@ export const projectRouter = createTRPCRouter({
         commitCount,
       };
     }),
+  
+  getQuestions: protectedProcedure
+  .input(
+    z.object({
+      projectId: z.string(),
+    })
+  )
+  .query(async ({ ctx, input }) => {
+    return ctx.db.question.findMany({
+      where: {
+        projectId: input.projectId,
+      },
+      include: {
+        user: true,
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
+  }),
+
 });

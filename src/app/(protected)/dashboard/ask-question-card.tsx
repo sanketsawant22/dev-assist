@@ -14,6 +14,7 @@ import { api } from "@/trpc/react";
 import { askQuestion } from "./actions";
 import MDEditor from "@uiw/react-md-editor";
 import { toast } from "sonner";
+import useRefetch from "@/hooks/use-refetch";
 
 const AskQuestionCard = () => {
   const { project } = useProject();
@@ -106,6 +107,8 @@ const AskQuestionCard = () => {
     }
   };
 
+  const refetch = useRefetch();
+
   return (
     <>
       <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -135,7 +138,8 @@ const AskQuestionCard = () => {
                       {
                         onSuccess: () => {
                           toast.success("Answer saved!");
-                          setOpen(false)
+                          refetch();
+                          setOpen(false);
                         },
                         onError: () => {
                           toast.error("Failed to save answer!");
@@ -195,10 +199,14 @@ const AskQuestionCard = () => {
 
             <div className="h-4" />
 
-            <Button 
-              disabled={loading || isIndexingInProgress} 
+            <Button
+              disabled={loading || isIndexingInProgress}
               className="hover:cursor-pointer"
-              title={isIndexingInProgress ? "Please wait while we processing your repository..." : undefined}
+              title={
+                isIndexingInProgress
+                  ? "Please wait while we processing your repository..."
+                  : undefined
+              }
             >
               Ask CodexMind!
             </Button>
