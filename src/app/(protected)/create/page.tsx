@@ -55,7 +55,7 @@ const CreatePage = () => {
         <div>
           <h1 className="text-2xl font-semibold">Link your Github Repository</h1>
           <p className="text-muted-foreground text-sm">
-            Enter the URL of your repository to link it to CodexMind
+            Enter the URL of your repository to link it to Dev-Assist
           </p>
         </div>
 
@@ -68,7 +68,7 @@ const CreatePage = () => {
           <Input {...register("repoUrl", { required: true })} placeholder="Github URL" type="url" />
           <div className="h-2"></div>
 
-          <Input {...register("githubToken")} placeholder="Github Token (Optional)" />
+          <Input {...register("githubToken")} placeholder="Github Token (For private repositories)" />
 
           <div className="h-4"></div>
 

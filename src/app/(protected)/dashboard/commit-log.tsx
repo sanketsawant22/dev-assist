@@ -26,7 +26,7 @@ const CommitLog = () => {
   } = api.project.getCommit.useInfiniteQuery(
     {
       projectId,
-      limit: 5, // Load 5 commits at a time
+      limit: 6, // Load 6 commits at a time
     },
     {
       getNextPageParam: (lastPage) => lastPage?.nextCursor,
