@@ -140,13 +140,13 @@ export const pollCommits = async (projectId: string, fetchAll: boolean = false) 
 
   console.log(`Generated ${summaries.filter((s) => s !== null).length} summaries`);
 
-  // Filter out commits with null summaries
+  // Filter out commits with null/undefined summaries
   const validCommits = unprocessedCommits
     .map((commit, index) => ({
       ...commit,
       summary: summaries[index],
     }))
-    .filter((commit) => commit.summary !== null);
+    .filter((commit) => commit.summary != null); // catches both null and undefined
 
   if (validCommits.length === 0) {
     console.log("No valid commits to insert (all summaries failed)");
@@ -162,7 +162,7 @@ export const pollCommits = async (projectId: string, fetchAll: boolean = false) 
       commitMessage: commit.commitMessage,
       commitAuthorName: commit.commitAuthorName,
       commitAuthorAvatar: commit.commitAuthorAvatar,
-      commitDate: commit.commitDate,
+      commitDate: new Date(commit.commitDate),
       summary: commit.summary!,
     })),
   });

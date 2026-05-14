@@ -17,16 +17,21 @@ const CommitLog = () => {
   const [hasMore, setHasMore] = useState(true);
   const [commits, setCommits] = useState<any[]>([]);
 
-  const { data, fetchNextPage, hasNextPage, isFetchingNextPage, refetch: refetchCommits } = 
-    api.project.getCommit.useInfiniteQuery(
-      {
-        projectId,
-        limit: 5, // Load 5 commits at a time
-      },
-      {
-        getNextPageParam: (lastPage) => lastPage?.nextCursor,
-      }
-    );
+  const {
+    data,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    refetch: refetchCommits,
+  } = api.project.getCommit.useInfiniteQuery(
+    {
+      projectId,
+      limit: 5, // Load 5 commits at a time
+    },
+    {
+      getNextPageParam: (lastPage) => lastPage?.nextCursor,
+    }
+  );
 
   // Update hasMore when data changes
   useEffect(() => {
@@ -52,7 +57,7 @@ const CommitLog = () => {
     try {
       await fetchNextPage();
     } catch (error) {
-      console.error('Error loading more commits:', error);
+      console.error("Error loading more commits:", error);
     } finally {
       setIsLoadingMore(false);
     }
@@ -93,9 +98,7 @@ const CommitLog = () => {
             disabled={isSyncing}
             className={cn(
               "flex items-center gap-2 rounded-lg border bg-white px-4 py-2 text-sm font-medium shadow-sm transition-colors",
-              isSyncing
-                ? "cursor-not-allowed opacity-50"
-                : "hover:bg-gray-50 active:bg-gray-100"
+              isSyncing ? "cursor-not-allowed opacity-50" : "hover:bg-gray-50 active:bg-gray-100"
             )}
           >
             <RefreshCw className={cn("size-4", isSyncing && "animate-spin")} />
@@ -118,7 +121,7 @@ const CommitLog = () => {
             <li key={commit.id} className="relative flex gap-x-4">
               {/* Timeline line */}
               {idx !== commits.length - 1 && (
-                <span className="absolute left-4 top-10 h-full w-px bg-gray-300" />
+                <span className="absolute top-10 left-4 h-full w-px bg-gray-300" />
               )}
 
               {/* Avatar */}
@@ -138,9 +141,7 @@ const CommitLog = () => {
                     href={`${project?.githubUrl}/commit/${commit.commitHash}`}
                     className="flex items-center gap-1 text-sm text-gray-600 hover:text-gray-800"
                   >
-                    <span className="font-medium text-gray-900">
-                      {commit.commitAuthorName}
-                    </span>
+                    <span className="font-medium text-gray-900">{commit.commitAuthorName}</span>
                     <span>committed</span>
                     <ExternalLink className="size-4" />
                   </Link>
@@ -148,26 +149,19 @@ const CommitLog = () => {
                   <span className="text-xs text-gray-500">
                     {new Date(commit.commitDate).toLocaleString()}
                   </span>
-                  
                 </div>
 
                 {/* Commit hash */}
-                <p className="mt-1 font-mono text-xs text-gray-400">
-                  {commit.commitHash}
-                </p>
+                <p className="mt-1 font-mono text-xs text-gray-400">{commit.commitHash}</p>
 
                 {/* Commit message */}
-                <p className="mt-2 font-medium text-gray-900">
-                  {commit.commitMessage}
-                </p>
+                <p className="mt-2 font-medium text-gray-900">{commit.commitMessage}</p>
 
                 {/* AI Summary */}
                 {commit.summary && (
                   <div className="mt-3 rounded-md bg-gray-50 p-3">
-                    <p className="mb-1 text-xs font-medium text-gray-500">
-                      AI Summary
-                    </p>
-                    <pre className="whitespace-pre-wrap text-sm text-gray-700">
+                    <p className="mb-1 text-xs font-medium text-gray-500">AI Summary</p>
+                    <pre className="text-sm whitespace-pre-wrap text-gray-700">
                       {commit.summary}
                     </pre>
                   </div>
@@ -175,7 +169,7 @@ const CommitLog = () => {
               </div>
             </li>
           ))}
-        
+
           {/* Load More Button */}
           {hasMore && (
             <li className="flex justify-center">

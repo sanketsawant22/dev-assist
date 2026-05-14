@@ -5,7 +5,7 @@ const GEMINI_API_KEY = process.env.GEMINI_API_KEY!;
 const genAI = new GoogleGenerativeAI(GEMINI_API_KEY);
 
 const model = genAI.getGenerativeModel({
-  model: "gemini-2.0-flash-lite",
+  model: "gemini-2.5-flash",
   generationConfig: { temperature: 0.2 },
 });
 
@@ -46,7 +46,7 @@ export const aiSummariesCommit = async (diff: string) => {
   return response.response.text();
 };
 
-export const summariseCode = async (doc: Document) => { 
+export const summariseCode = async (doc: Document) => {
   console.log(`[Gemini] Getting summary for ${doc.metadata.source}`);
   try {
     const code = doc.pageContent.slice(0, 10000);
@@ -66,14 +66,48 @@ export const summariseCode = async (doc: Document) => {
     console.error(`[Gemini] Error summarizing ${doc.metadata.source}:`, error);
     return null;
   }
-}
+};
+
+// export const generateEmbedding = async (summary: string) => {
+//   const embeddingModel = genAI.getGenerativeModel({
+//     model: "text-embedding-004",
+//   });
+
+//   const result = await embeddingModel.embedContent(summary);
+//   const embedding = result.embedding;
+//   return embedding.values;
+// };
+
+// export const generateEmbedding = async (summary: string) => {
+//   const embeddingModel = genAI.getGenerativeModel(
+//     { model: "text-embedding-005" },
+//     { apiVersion: "v1" }
+//   );
+
+//   const result = await embeddingModel.embedContent(summary);
+//   const embedding = result.embedding;
+//   return embedding.values;
+// };
 
 export const generateEmbedding = async (summary: string) => {
-  const embeddingModel = genAI.getGenerativeModel({
-    model: 'text-embedding-004',
-  });
+  const embeddingModel = genAI.getGenerativeModel({ model: "gemini-embedding-001" });
 
   const result = await embeddingModel.embedContent(summary);
-  const embedding = result.embedding;
-  return embedding.values;
-}
+  // Truncate to 768 to match existing DB schema
+  return result.embedding.values.slice(0, 768);
+};
+
+// export const generateEmbedding = async (summary: string) => {
+//   const embeddingModel = genAI.getGenerativeModel({
+//     model: "gemini-embedding-001",
+//   });
+
+//   const result = await embeddingModel.embedContent({
+//     content: {
+//       parts: [{ text: summary }],
+//     },
+//     outputDimensionality: 768, // ✅ clean fix (no slicing needed)
+//   });
+
+//   return result.embedding.values;
+// };

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef } from "react";
 import useProject from "@/hooks/use-project";
-import { ExternalLink, Github} from "lucide-react";
+import { ExternalLink, Github } from "lucide-react";
 import Link from "next/link";
 import CommitLog from "./commit-log";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,10 @@ import AskQuestionCard from "./ask-question-card";
 import { api } from "@/trpc/react";
 import { toast } from "sonner";
 import { useSearchParams } from "next/navigation";
+import MeetingCard from "./meeting-card";
+import ArchiveButton from "./archive-button";
+import InviteButton from "./invite-button";
+import TeamMembers from "./team-members";
 
 const DashboardPage = () => {
   const { project } = useProject();
@@ -19,7 +23,6 @@ const DashboardPage = () => {
   const hasShownIndexingToast = useRef(false);
   const hasShownCompleteToast = useRef(false);
 
-  // Reset toast flags when project changes
   useEffect(() => {
     hasShownIndexingToast.current = false;
     hasShownCompleteToast.current = false;
@@ -40,7 +43,6 @@ const DashboardPage = () => {
   useEffect(() => {
     if (!project?.id || !projectId || !indexingStatus) return;
 
-    
     if (indexingStatus.isIndexing && !hasShownIndexingToast.current) {
       hasShownIndexingToast.current = true;
       toast.info("Please wait, our AI is processing your repository...", {
@@ -55,9 +57,12 @@ const DashboardPage = () => {
       !hasShownCompleteToast.current
     ) {
       hasShownCompleteToast.current = true;
-      toast.success("Repository processing completed! You can now ask questions about your codebase.", {
-        duration: 5000,
-      });
+      toast.success(
+        "Repository processing completed! You can now ask questions about your codebase.",
+        {
+          duration: 5000,
+        }
+      );
     }
   }, [indexingStatus, project?.id, projectId]);
 
@@ -78,24 +83,18 @@ const DashboardPage = () => {
             </Link>
           </p>
         </div>
-
         {/* Action buttons */}
         <div className="flex items-center gap-4">
-          {/* Invite Button */}
-          <Button variant="outline" className="text-sm">
-            Invite a team member!
-          </Button>
-
-          {/* Archive Button */}
-          <Button variant="outline" className="text-sm">
-            Archive
-          </Button>
+          <TeamMembers />
+          <InviteButton />
+          <ArchiveButton />
         </div>
       </div>
 
       <div className="mt-4">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-5">
           <AskQuestionCard />
+          {/* <MeetingCard /> */}
         </div>
       </div>
 

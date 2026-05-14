@@ -186,9 +186,9 @@ const AskQuestionCard = () => {
       </Dialog>
 
       <Card className="relative col-span-3">
-        <CardHeader>
+        {/* <CardHeader>
           <CardTitle>Ask a question</CardTitle>
-        </CardHeader>
+        </CardHeader> */}
         <CardContent>
           <form onSubmit={onSubmit}>
             <Textarea
@@ -200,7 +200,7 @@ const AskQuestionCard = () => {
             <div className="h-4" />
 
             <Button
-              disabled={loading || isIndexingInProgress}
+              // disabled={loading || isIndexingInProgress}
               className="hover:cursor-pointer"
               title={
                 isIndexingInProgress

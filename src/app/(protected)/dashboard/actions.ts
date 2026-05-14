@@ -9,13 +9,10 @@ const google = createGoogleGenerativeAI({
   apiKey: process.env.GEMINI_API_KEY!,
 });
 
-// Helper to simulate streaming from a complete text
 async function* streamTextFromString(text: string) {
-  // Split into chunks for smoother streaming
-  const chunkSize = 5; // characters per chunk
+  const chunkSize = 5;
   for (let i = 0; i < text.length; i += chunkSize) {
     yield text.slice(i, i + chunkSize);
-    // Small delay to simulate streaming (adjust for faster/slower)
     await new Promise((resolve) => setTimeout(resolve, 5));
   }
 }
